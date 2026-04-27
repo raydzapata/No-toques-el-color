@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>No Toques el Color Prohibido</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ========================================
+       VARIABLES Y RESET
+    ======================================== */
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: rgba(255,255,255,0.07);
+      --text: #f0f0ff;
+      --accent: #ff2d55;
+      --accent2: #00e5ff;
+      --dim: rgba(255,255,255,0.35);
+      --radius: 20px;
+      --transition: 0.18s cubic-bezier(.4,0,.2,1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Fondo con grid sutil */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Orbe de luz de fondo */
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(100px);
+      pointer-events: none;
+      z-index: 0;
+      transition: background 1s ease;
+    }
+    .orb1 { width: 400px; height: 400px; top: -100px; right: -100px; background: rgba(0,229,255,0.07); }
+    .orb2 { width: 350px; height: 350px; bottom: -80px; left: -80px; background: rgba(255,45,85,0.07); }
+
+    /* ========================================
+       CONTENEDOR PRINCIPAL
+    ======================================== */
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 0;
+    }
+
+    /* ========================================
+       PANTALLAS (screen management)
+    ======================================== */
+    .screen {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      animation: fadeIn 0.3s ease;
+    }
+    .screen.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ========================================
+       PANTALLA DE INICIO
+    ======================================== */
+    .logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .logo-icon {
+      width: 72px; height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent2) 0%, var(--accent) 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 0 40px rgba(0,229,255,0.3), 0 0 80px rgba(255,45,85,0.15);
+      animation: pulse-logo 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-logo {
+      0%, 100% { box-shadow: 0 0 40px rgba(0,229,255,0.3), 0 0 80px rgba(255,45,85,0.15); }
+      50% { box-shadow: 0 0 60px rgba(0,229,255,0.5), 0 0 100px rgba(255,45,85,0.25); }
+    }
+
+    .game-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(28px, 8vw, 42px);
+      letter-spacing: 3px;
+      text-align: center;
+      line-height: 1.1;
+      background: linear-gradient(90deg, var(--accent2), #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .game-subtitle {
+      font-size: 14px;
+      color: var(--dim);
+      text-align: center;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* Card de instrucciones */
+    .info-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .info-card h3 {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent2);
+      font-weight: 600;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+      color: rgba(255,255,255,0.7);
+      line-height: 1.4;
+    }
+
+    .rule-icon {
+      font-size: 18px;
+      flex-shrink: 0;
+      margin-top: -2px;
+    }
+
+    /* High score en inicio */
+    .hs-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 215, 0, 0.08);
+      border: 1px solid rgba(255, 215, 0, 0.2);
+      border-radius: 50px;
+      padding: 10px 20px;
+      font-size: 14px;
+      color: #ffd700;
+      font-weight: 600;
+    }
+
+    /* ========================================
+       BOTONES
+    ======================================== */
+    .btn {
+      width: 100%;
+      padding: 18px 32px;
+      border: none;
+      border-radius: 16px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 3px;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent2) 0%, #0099bb 100%);
+      color: #000;
+      box-shadow: 0 4px 30px rgba(0,229,255,0.3);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+      box-shadow: 0 2px 15px rgba(0,229,255,0.2);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:active { transform: scale(0.96); }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.15);
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
+    .btn:active::after { opacity: 1; }
+
+    /* ========================================
+       HUD (durante el juego)
+    ======================================== */
+    #screen-game {
+      width: 100%;
+      min-height: 100dvh;
+      display: none;
+      flex-direction: column;
+      gap: 0;
+      padding: 0;
+      justify-content: flex-start;
+    }
+    #screen-game.active { display: flex; }
+
+    .hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px 12px;
+      flex-shrink: 0;
+    }
+
+    .hud-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-weight: 600;
+    }
+
+    .hud-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 32px;
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+
+    .hud-value.score-val { color: var(--accent2); }
+    .hud-value.hs-val { color: #ffd700; }
+
+    /* ========================================
+       ZONA DEL COLOR PROHIBIDO
+    ======================================== */
+    .forbidden-zone {
+      width: 100%;
+      padding: 12px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .forbidden-label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .forbidden-display {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,45,85,0.08);
+      border: 1px solid rgba(255,45,85,0.25);
+      border-radius: 50px;
+      padding: 10px 20px;
+      animation: forbidden-pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes forbidden-pulse {
+      0%, 100% { border-color: rgba(255,45,85,0.25); }
+      50% { border-color: rgba(255,45,85,0.6); }
+    }
+
+    .forbidden-swatch {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.3);
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .forbidden-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 2px;
+      color: var(--text);
+    }
+
+    /* ========================================
+       BARRA DE TIEMPO
+    ======================================== */
+    .timer-bar-wrap {
+      width: 100%;
+      padding: 0 20px 10px;
+      flex-shrink: 0;
+    }
+
+    .timer-bar-bg {
+      width: 100%;
+      height: 5px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent2), #fff);
+      transition: width 0.05s linear, background 0.3s;
+    }
+
+    /* ========================================
+       GRID DE COLORES
+    ======================================== */
+    .color-grid {
+      flex: 1;
+      width: 100%;
+      padding: 8px 16px 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-content: stretch;
+    }
+
+    .color-block {
+      border-radius: 20px;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition);
+      position: relative;
+      overflow: hidden;
+      min-height: 120px;
+      -webkit-tap-highlight-color: transparent;
+      /* sombra que hace juego con el color */
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      border: 1.5px solid rgba(255,255,255,0.08);
+    }
+
+    .color-block:active {
+      transform: scale(0.93);
+    }
+
+    /* Efecto de ripple al tocar */
+    .color-block .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      transform: scale(0);
+      animation: ripple-anim 0.45s linear;
+      pointer-events: none;
+    }
+
+    @keyframes ripple-anim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    /* Efecto de "correcto" */
+    .color-block.correct-flash {
+      animation: correct-flash 0.25s ease forwards;
+    }
+
+    @keyframes correct-flash {
+      0%   { filter: brightness(1); }
+      50%  { filter: brightness(1.6); }
+      100% { filter: brightness(1); }
+    }
+
+    /* ========================================
+       NIVEL / VELOCIDAD
+    ======================================== */
+    .speed-indicator {
+      padding: 0 20px 8px;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .speed-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+      transition: background 0.3s;
+    }
+
+    .speed-dot.active { background: var(--accent2); }
+    .speed-dot.danger { background: var(--accent); }
+
+    /* ========================================
+       PANTALLA GAME OVER
+    ======================================== */
+    .go-icon {
+      font-size: 64px;
+      animation: shake 0.5s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-4deg); }
+      40% { transform: translateX(8px) rotate(4deg); }
+      60% { transform: translateX(-5px) rotate(-2deg); }
+      80% { transform: translateX(5px) rotate(2deg); }
+    }
+
+    .go-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 48px;
+      letter-spacing: 5px;
+      color: var(--accent);
+      text-shadow: 0 0 30px rgba(255,45,85,0.5);
+    }
+
+    .score-display {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .score-row-label {
+      font-size: 13px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 600;
+    }
+
+    .score-row-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 36px;
+      letter-spacing: 2px;
+    }
+
+    .score-row-value.current { color: var(--accent2); }
+    .score-row-value.best { color: #ffd700; }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Nuevo record badge */
+    .new-record {
+      display: none;
+      background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,215,0,0.05));
+      border: 1px solid rgba(255,215,0,0.3);
+      border-radius: 50px;
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffd700;
+      letter-spacing: 1px;
+      text-align: center;
+      animation: pop-in 0.3s cubic-bezier(.17,.67,.5,1.4) both;
+    }
+
+    .new-record.show { display: block; }
+
+    @keyframes pop-in {
+      from { transform: scale(0.7); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    /* Swatch del color que perdiste */
+    .lost-color-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,45,85,0.06);
+      border: 1px solid rgba(255,45,85,0.2);
+      border-radius: 50px;
+      padding: 10px 20px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.6);
+    }
+
+    .lost-swatch {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.3);
+      flex-shrink: 0;
+    }
+
+    /* ========================================
+       OVERLAY DE DERROTA (flash rojo)
+    ======================================== */
+    #death-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 0, 50, 0.35);
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.08s ease;
+    }
+
+    #death-overlay.flash { opacity: 1; }
+
+    /* ========================================
+       COUNTDOWN (3-2-1)
+    ======================================== */
+    #countdown-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .countdown-number {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 140px;
+      letter-spacing: -4px;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: count-pop 0.9s ease forwards;
+    }
+
+    @keyframes count-pop {
+      0%   { transform: scale(1.5); opacity: 0; }
+      20%  { transform: scale(0.9); opacity: 1; }
+      80%  { transform: scale(1);   opacity: 1; }
+      100% { transform: scale(0.8); opacity: 0; }
+    }
+
+    .countdown-label {
+      font-size: 14px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+
+    /* ========================================
+       RESPONSIVE TWEAKS
+    ======================================== */
+    @media (min-height: 750px) {
+      .color-block { min-height: 140px; }
+    }
+
+    @media (min-height: 900px) {
+      .color-block { min-height: 170px; }
+    }
+
+    @media (max-height: 600px) {
+      .color-block { min-height: 90px; border-radius: 14px; }
+      .color-grid { gap: 8px; padding: 4px 12px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Fondos decorativos -->
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+
+<!-- Flash de muerte -->
+<div id="death-overlay"></div>
+
+<!-- Countdown -->
+<div id="countdown-screen" style="display:none;">
+  <div class="countdown-number" id="countdown-number">3</div>
+  <div class="countdown-label">¡Prepárate!</div>
+</div>
+
+<div id="app">
+
+  <!-- ============================
+       PANTALLA DE INICIO
+  ============================ -->
+  <div class="screen active" id="screen-start">
+    <div class="logo-wrap">
+      <div class="logo-icon">🚫</div>
+      <div class="game-title">No toques<br>el color<br>prohibido</div>
+      <div class="game-subtitle">Toca rápido · Piensa más rápido</div>
+    </div>
+
+    <div id="start-hs-badge" class="hs-badge" style="display:none;">
+      🏆 &nbsp; Récord: <span id="start-hs-value">0</span> puntos
+    </div>
+
+    <div class="info-card">
+      <h3>¿Cómo jugar?</h3>
+      <div class="rule-item">
+        <span class="rule-icon">🔴</span>
+        <span>Verás un color <strong>PROHIBIDO</strong> arriba en pantalla.</span>
+      </div>
+      <div class="rule-item">
+        <span class="rule-icon">👆</span>
+        <span>Toca cualquier bloque de color <strong>EXCEPTO</strong> el prohibido.</span>
+      </div>
+      <div class="rule-item">
+        <span class="rule-icon">⚡</span>
+        <span>¡Tienes poco tiempo! La velocidad <strong>aumenta</strong> con cada acierto.</span>
+      </div>
+      <div class="rule-item">
+        <span class="rule-icon">💀</span>
+        <span>Si tocas el color prohibido o se acaba el tiempo, <strong>pierdes</strong>.</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="startCountdown()">JUGAR</button>
+  </div>
+
+  <!-- ============================
+       PANTALLA DE JUEGO
+  ============================ -->
+  <div class="screen" id="screen-game">
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-block">
+        <div class="hud-label">Puntos</div>
+        <div class="hud-value score-val" id="score-display">0</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">Récord</div>
+        <div class="hud-value hs-val" id="hs-display">0</div>
+      </div>
+    </div>
+
+    <!-- Barra de tiempo -->
+    <div class="timer-bar-wrap">
+      <div class="timer-bar-bg">
+        <div class="timer-bar-fill" id="timer-bar"></div>
+      </div>
+    </div>
+
+    <!-- Color prohibido -->
+    <div class="forbidden-zone">
+      <div class="forbidden-label">⛔ NO TOCAR</div>
+      <div class="forbidden-display">
+        <div class="forbidden-swatch" id="forbidden-swatch"></div>
+        <div class="forbidden-name" id="forbidden-name">ROJO</div>
+      </div>
+    </div>
+
+    <!-- Indicador de velocidad (nivel) -->
+    <div class="speed-indicator" id="speed-indicator">
+      <!-- dots generados por JS -->
+    </div>
+
+    <!-- Grid de colores -->
+    <div class="color-grid" id="color-grid">
+      <!-- bloques generados por JS -->
+    </div>
+
+  </div>
+
+  <!-- ============================
+       PANTALLA GAME OVER
+  ============================ -->
+  <div class="screen" id="screen-gameover">
+    <div class="go-icon">💥</div>
+    <div class="go-title">GAME OVER</div>
+
+    <div id="lost-color-info" class="lost-color-info">
+      <div class="lost-swatch" id="lost-swatch"></div>
+      <span id="lost-color-text">Tocaste el color prohibido</span>
+    </div>
+
+    <div id="new-record-badge" class="new-record">🏆 ¡Nuevo récord personal!</div>
+
+    <div class="score-display">
+      <div class="score-row">
+        <div class="score-row-label">Puntuación</div>
+        <div class="score-row-value current" id="final-score">0</div>
+      </div>
+      <div class="divider"></div>
+      <div class="score-row">
+        <div class="score-row-label">Mejor marca</div>
+        <div class="score-row-value best" id="final-hs">0</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="startCountdown()">REINTENTAR</button>
+    <button class="btn btn-secondary" onclick="showScreen('start')">MENÚ</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN Y COLORES
+============================================================ */
+
+// Paleta de colores con nombres en español
+const COLORS = [
+  { name: 'ROJO',      hex: '#FF3B30' },
+  { name: 'AZUL',      hex: '#0A84FF' },
+  { name: 'VERDE',     hex: '#30D158' },
+  { name: 'AMARILLO',  hex: '#FFD60A' },
+  { name: 'NARANJA',   hex: '#FF9F0A' },
+  { name: 'ROSA',      hex: '#FF375F' },
+  { name: 'CIAN',      hex: '#00C7BE' },
+  { name: 'PÚRPURA',   hex: '#BF5AF2' },
+  { name: 'LIMA',      hex: '#A8E063' },
+  { name: 'FUCSIA',    hex: '#FF6AD5' },
+];
+
+// Dificultad: tiempo base en ms para responder
+const SPEED_LEVELS = [2000, 1700, 1400, 1200, 1000, 850, 700, 600];
+// Cada cuántos aciertos sube de nivel
+const POINTS_PER_LEVEL = 5;
+// Máximo de bloques en pantalla
+const MAX_BLOCKS = 6;
+// Mínimo de bloques
+const MIN_BLOCKS = 4;
+
+/* ============================================================
+   ESTADO DEL JUEGO
+============================================================ */
+let score = 0;
+let highScore = parseInt(localStorage.getItem('ntcp_hs') || '0');
+let currentLevel = 0;
+let forbiddenColor = null;
+let roundTime = 0;         // ms totales de la ronda
+let timerStart = 0;        // timestamp de inicio
+let timerRAF = null;       // requestAnimationFrame id
+let gameActive = false;
+let lostByTimeout = false;
+
+/* ============================================================
+   AUDIO (sintetizado, sin archivos externos)
+============================================================ */
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playSound(type) {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'correct') {
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.type = 'sine';
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.18);
+    } else if (type === 'wrong') {
+      osc.frequency.setValueAtTime(220, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+      osc.type = 'sawtooth';
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.3);
+    } else if (type === 'levelup') {
+      // Acorde breve de subida
+      [600, 800, 1000].forEach((freq, i) => {
+        const o2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        o2.connect(g2); g2.connect(ctx.destination);
+        o2.type = 'sine';
+        o2.frequency.value = freq;
+        g2.gain.setValueAtTime(0, ctx.currentTime + i * 0.06);
+        g2.gain.linearRampToValueAtTime(0.12, ctx.currentTime + i * 0.06 + 0.05);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.06 + 0.2);
+        o2.start(ctx.currentTime + i * 0.06);
+        o2.stop(ctx.currentTime + i * 0.06 + 0.2);
+      });
+    }
+  } catch(e) { /* silencio si falla */ }
+}
+
+/* ============================================================
+   GESTIÓN DE PANTALLAS
+============================================================ */
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const screen = document.getElementById('screen-' + name);
+  if (screen) screen.classList.add('active');
+}
+
+/* ============================================================
+   COUNTDOWN 3-2-1
+============================================================ */
+function startCountdown() {
+  // Ocultar todas las pantallas de app
+  showScreen('__none__');
+  const cd = document.getElementById('countdown-screen');
+  const num = document.getElementById('countdown-number');
+  cd.style.display = 'flex';
+
+  let count = 3;
+  num.textContent = count;
+
+  const tick = () => {
+    count--;
+    if (count <= 0) {
+      cd.style.display = 'none';
+      startGame();
+      return;
+    }
+    // Re-trigger animation
+    num.textContent = count;
+    num.style.animation = 'none';
+    void num.offsetWidth; // reflow
+    num.style.animation = 'count-pop 0.9s ease forwards';
+    setTimeout(tick, 900);
+  };
+
+  setTimeout(tick, 900);
+}
+
+/* ============================================================
+   INICIO DEL JUEGO
+============================================================ */
+function startGame() {
+  score = 0;
+  currentLevel = 0;
+  lostByTimeout = false;
+  gameActive = true;
+
+  // Actualizar HUD
+  updateHUD();
+  updateSpeedDots();
+
+  showScreen('game');
+  newRound();
+}
+
+/* ============================================================
+   NUEVA RONDA
+============================================================ */
+function newRound() {
+  if (!gameActive) return;
+  cancelAnimationFrame(timerRAF);
+
+  // Cuántos bloques mostrar (aumenta con el nivel)
+  const numBlocks = Math.min(MIN_BLOCKS + Math.floor(currentLevel / 3), MAX_BLOCKS);
+
+  // Elegir colores aleatorios sin repetir
+  const shuffled = [...COLORS].sort(() => Math.random() - 0.5);
+  const selectedColors = shuffled.slice(0, numBlocks);
+
+  // Elegir color prohibido
+  forbiddenColor = selectedColors[Math.floor(Math.random() * selectedColors.length)];
+
+  // Mostrar color prohibido
+  document.getElementById('forbidden-swatch').style.background = forbiddenColor.hex;
+  document.getElementById('forbidden-name').textContent = forbiddenColor.name;
+
+  // Tiempo de esta ronda
+  const levelIdx = Math.min(currentLevel, SPEED_LEVELS.length - 1);
+  roundTime = SPEED_LEVELS[levelIdx];
+
+  // Construir grid
+  buildGrid(selectedColors);
+
+  // Iniciar timer
+  timerStart = performance.now();
+  runTimer();
+}
+
+/* ============================================================
+   GRID DE COLORES
+============================================================ */
+function buildGrid(colors) {
+  const grid = document.getElementById('color-grid');
+  grid.innerHTML = '';
+
+  // Si hay 5 o 6 bloques, hacer 3 columnas en la última fila
+  const count = colors.length;
+  if (count === 5) {
+    grid.style.gridTemplateColumns = '1fr 1fr';
+  } else if (count === 6) {
+    grid.style.gridTemplateColumns = '1fr 1fr 1fr';
+  } else {
+    grid.style.gridTemplateColumns = '1fr 1fr';
+  }
+
+  colors.forEach(color => {
+    const block = document.createElement('div');
+    block.className = 'color-block';
+    block.style.background = color.hex;
+    // Sombra del color del bloque
+    block.style.boxShadow = `0 8px 30px ${color.hex}44`;
+
+    block.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleTap(block, color);
+    });
+
+    grid.appendChild(block);
+  });
+}
+
+/* ============================================================
+   MANEJO DEL TAP
+============================================================ */
+function handleTap(block, color) {
+  if (!gameActive) return;
+
+  // Crear ripple
+  const ripple = document.createElement('div');
+  ripple.className = 'ripple';
+  const size = Math.max(block.offsetWidth, block.offsetHeight) * 2;
+  ripple.style.width = ripple.style.height = size + 'px';
+  ripple.style.left = (block.offsetWidth / 2 - size / 2) + 'px';
+  ripple.style.top  = (block.offsetHeight / 2 - size / 2) + 'px';
+  block.appendChild(ripple);
+  ripple.addEventListener('animationend', () => ripple.remove());
+
+  if (color.name === forbiddenColor.name) {
+    // ❌ PERDISTE
+    loseGame(color, false);
+  } else {
+    // ✅ CORRECTO
+    playSound('correct');
+    score++;
+
+    // ¿Subir de nivel?
+    const newLevel = Math.floor(score / POINTS_PER_LEVEL);
+    if (newLevel > currentLevel) {
+      currentLevel = newLevel;
+      playSound('levelup');
+      updateSpeedDots();
+    }
+
+    updateHUD();
+
+    // Flash visual en el bloque
+    block.classList.add('correct-flash');
+    block.addEventListener('animationend', () => block.classList.remove('correct-flash'), { once: true });
+
+    // Nueva ronda inmediata
+    setTimeout(newRound, 80);
+  }
+}
+
+/* ============================================================
+   TIMER DE RONDA
+============================================================ */
+function runTimer() {
+  const bar = document.getElementById('timer-bar');
+
+  function tick(now) {
+    if (!gameActive) return;
+    const elapsed = now - timerStart;
+    const pct = Math.max(0, 1 - elapsed / roundTime);
+
+    bar.style.width = (pct * 100) + '%';
+
+    // Cambiar color al ponerse crítico
+    if (pct < 0.3) {
+      bar.style.background = 'linear-gradient(90deg, var(--accent), #ff6b6b)';
+    } else if (pct < 0.6) {
+      bar.style.background = 'linear-gradient(90deg, #ffd60a, #fff)';
+    } else {
+      bar.style.background = 'linear-gradient(90deg, var(--accent2), #fff)';
+    }
+
+    if (elapsed >= roundTime) {
+      // Tiempo agotado → perder
+      loseGame(null, true);
+      return;
+    }
+
+    timerRAF = requestAnimationFrame(tick);
+  }
+
+  timerRAF = requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   PERDER
+============================================================ */
+function loseGame(tappedColor, byTimeout) {
+  gameActive = false;
+  cancelAnimationFrame(timerRAF);
+  playSound('wrong');
+
+  // Flash rojo en toda la pantalla
+  const overlay = document.getElementById('death-overlay');
+  overlay.classList.add('flash');
+  setTimeout(() => overlay.classList.remove('flash'), 350);
+
+  // ¿Nuevo récord?
+  const isNewRecord = score > highScore;
+  if (isNewRecord) {
+    highScore = score;
+    localStorage.setItem('ntcp_hs', highScore);
+  }
+
+  // Construir pantalla de Game Over
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-hs').textContent = highScore;
+
+  // Motivo de derrota
+  const lostSwatch = document.getElementById('lost-swatch');
+  const lostText   = document.getElementById('lost-color-text');
+  if (byTimeout) {
+    lostSwatch.style.background = 'transparent';
+    lostSwatch.style.border = '2px solid rgba(255,45,85,0.5)';
+    lostText.textContent = '⏱ Se acabó el tiempo';
+  } else {
+    lostSwatch.style.background = forbiddenColor.hex;
+    lostSwatch.style.border = '2px solid rgba(255,255,255,0.3)';
+    lostText.textContent = `Tocaste ${forbiddenColor.name} (era el prohibido)`;
+  }
+
+  // Badge de nuevo récord
+  const badge = document.getElementById('new-record-badge');
+  if (isNewRecord && score > 0) {
+    badge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+  }
+
+  setTimeout(() => showScreen('gameover'), 350);
+}
+
+/* ============================================================
+   HUD y VELOCIDAD
+============================================================ */
+function updateHUD() {
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('hs-display').textContent = Math.max(score, highScore);
+
+  // Inicio: mostrar hs badge
+  const badge = document.getElementById('start-hs-badge');
+  if (highScore > 0) {
+    badge.style.display = 'flex';
+    document.getElementById('start-hs-value').textContent = highScore;
+  }
+}
+
+function updateSpeedDots() {
+  const container = document.getElementById('speed-indicator');
+  container.innerHTML = '';
+  const totalDots = SPEED_LEVELS.length;
+  for (let i = 0; i < totalDots; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'speed-dot';
+    if (i <= currentLevel) {
+      dot.classList.add(currentLevel >= SPEED_LEVELS.length - 2 ? 'danger' : 'active');
+    }
+    container.appendChild(dot);
+  }
+}
+
+/* ============================================================
+   INICIALIZACIÓN
+============================================================ */
+// Mostrar high score en inicio si existe
+window.addEventListener('DOMContentLoaded', () => {
+  updateHUD();
+  showScreen('start');
+});
+
+// Evitar scroll accidental en móvil durante el juego
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+</script>
+</body>
+</html>
